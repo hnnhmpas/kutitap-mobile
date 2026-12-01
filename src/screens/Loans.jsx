@@ -5,7 +5,7 @@ import { MONTHS, stepMonth, rowKey, rowAmounts, cutoffSummary, yearLoanTotals, c
 import { MonthStepper, MonthSheet, MoneyInput, Sheet, IconButton, useToast } from '../components/ui';
 import { IconCheck, IconPlus, IconTrash, IconDown } from '../icons';
 
-export default function Loans({ period, setPeriod, ask }) {
+export default function Loans({ period, setPeriod, ask, scrollTop }) {
   const d = useFinance();
   const toast = useToast();
   const [cat, setCat] = useState(LOAN_CATEGORIES[0]);
@@ -35,7 +35,7 @@ export default function Loans({ period, setPeriod, ask }) {
   const Summary = ({ label, s }) => (
     <div className="tile">
       <div className="tile-label">{label}</div>
-      <div className="tile-val">{peso(s.total)}</div>
+      <div className="tile-val">{peso(s.paid ? s.total : s.unpaid)}</div>
       <div className={`tile-sub ${s.paid ? 'green' : 'pink'}`}>{s.has ? (s.paid ? 'Paid' : 'Pending') : 'Nothing due'}</div>
     </div>
   );
@@ -59,7 +59,7 @@ export default function Loans({ period, setPeriod, ask }) {
         </div>
         <div className="tile butter">
           <div className="tile-label">Total {month} loans · still to pay</div>
-          <div className="tile-val">{peso(c15.total + c30.total)}</div>
+          <div className="tile-val">{peso(c15.unpaid + c30.unpaid)}</div>
         </div>
         <div className="grid3 goal-stats">
           <div className="tile"><div className="tile-label">{period.y} total</div><div className="tile-val">{peso(yr.cost)}</div></div>
@@ -118,7 +118,7 @@ export default function Loans({ period, setPeriod, ask }) {
           <div className="list">
             <div className="year-row head"><span>Month</span><span>15th</span><span>{'30th'}</span></div>
             {yearRows.map(({ m, a, b }, i) => (
-              <button key={m} type="button" className={`year-row ${i === period.mi ? 'now' : ''}`} onClick={() => { setPeriod({ mi: i, y: period.y }); window.scrollTo(0, 0); }}>
+              <button key={m} type="button" className={`year-row ${i === period.mi ? 'now' : ''}`} onClick={() => { setPeriod({ mi: i, y: period.y }); if (scrollTop) scrollTop(); }}>
                 <span>{m.slice(0, 3)}</span><span>{cell(a)}</span><span>{cell(b)}</span>
               </button>
             ))}

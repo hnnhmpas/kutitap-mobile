@@ -28,10 +28,21 @@ const readLocal = (defaults) => {
   });
   return out;
 };
-const writeLocal = (key, value) => { try { window.localStorage.setItem(LS + key, JSON.stringify(value)); } catch (e) {} };
+let wiped = false; // set by clearLocalData: a late write that finishes after sign-out must not put the data back on the phone
+const writeLocal = (key, value) => { if (wiped) return; try { window.localStorage.setItem(LS + key, JSON.stringify(value)); } catch (e) {} };
 const readUnsent = () => { try { return new Set(JSON.parse(window.localStorage.getItem(UNSENT) || '[]')); } catch (e) { return new Set(); } };
-const saveUnsent = (set) => { try { window.localStorage.setItem(UNSENT, JSON.stringify([...set])); } catch (e) {} };
+const saveUnsent = (set) => { if (wiped) return; try { window.localStorage.setItem(UNSENT, JSON.stringify([...set])); } catch (e) {} };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// true while some change has not reached Firestore yet (offline, or still sending)
+export const hasUnsentChanges = () => readUnsent().size > 0;
+// Signing out must not leave the money data on the phone: remove this app's saved copy (the tap-sound choice stays)
+export const clearLocalData = () => {
+  wiped = true;
+  try {
+    Object.keys(window.localStorage).filter((k) => k.startsWith(LS) && k !== 'kmob_sfx').forEach((k) => window.localStorage.removeItem(k));
+  } catch (e) {}
+};
 
 export function useCloudStore(defaults, onFail) {
   const defaultsRef = useRef(defaults);
@@ -85,6 +96,7 @@ export function useCloudStore(defaults, onFail) {
   const flushAll = useCallback(() => { Object.keys(timersRef.current).forEach((k) => push(k)); }, [push]);
 
   useEffect(() => {
+    wiped = false; // a new sign-in starts saving to this phone again
     const keys = Object.keys(defaultsRef.current);
     const ref = doc(db, 'financeTracker', 'user_data');
     const finish = (st) => { loadedRef.current = true; setStatus(st); };

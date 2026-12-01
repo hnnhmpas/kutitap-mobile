@@ -1,14 +1,6 @@
 // Things you may want to personalise.
 export const USER_NAME = 'Keith Dave';
 
-// Fixed utility bills shown every month on the Income & Expense tab.
-export const DEFAULT_UTILITIES = {
-  'PAG-IBIG House': { amount: '', paid: false },
-  'PLDT WiFi': { amount: '', paid: false },
-  'Meralco': { amount: '', paid: false },
-  'Maynilad': { amount: '', paid: false }
-};
-
 // 'Atome' is the data key of "Home Credit" (kept so old data keeps working); 'AtomeNew' is shown as "Atome".
 export const LOAN_CATEGORIES = ['SPayLater', 'SLoan', 'Billease', 'Maya', 'Atome', 'AtomeNew', 'TikTokPayLater'];
 export const LOAN_LABELS = { Atome: 'Home Credit', AtomeNew: 'Atome' };

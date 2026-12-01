@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { signOut } from 'firebase/auth';
 import { auth } from './firebase';
 import { FinanceProvider, useFinance } from './store';
+import { hasUnsentChanges } from './cloud';
 import { initFx, soundOn, setSound } from './fx';
 import { USER_NAME } from './config';
 import { Sheet, Sprite, Confirm, ToastProvider, useKeyboard } from './components/ui';
@@ -43,7 +44,8 @@ function Shell() {
 
   const ask = (message, onYes, yes) => setConfirm({ message, onYes, yes });
   const go = (id) => setTab(id);
-  const common = { period, setPeriod, ask, go };
+  const scrollTop = () => { if (scrollRef.current) scrollRef.current.scrollTo({ top: 0, behavior: 'smooth' }); };
+  const common = { period, setPeriod, ask, go, scrollTop };
 
   return (
     <div className="app">
@@ -78,7 +80,7 @@ function Shell() {
             {sound ? <IconSound size={18} /> : <IconMute size={18} />} {sound ? 'On' : 'Off'}
           </button>
         </div>
-        <button type="button" className="btn btn-soft btn-block" onClick={() => { setMenu(false); signOut(auth); }}><IconLogout size={18} /> Sign out</button>
+        <button type="button" className="btn btn-soft btn-block" onClick={() => { setMenu(false); ask(hasUnsentChanges() ? 'Some changes have not reached the cloud yet and will be lost if you sign out. Sign out anyway?' : 'Sign out of Kutitap? Its saved copy is removed from this phone; your data stays safe in the cloud.', () => signOut(auth), 'Sign out'); }}><IconLogout size={18} /> Sign out</button>
       </Sheet>
       <Confirm ask={confirm} onClose={() => setConfirm(null)} />
     </div>

@@ -1,13 +1,13 @@
 import React, { useRef, useState } from 'react';
 import { useFinance } from '../store';
-import { MONTHS, num, peso, savingsTotals, goalSaved, parseMonthKey, droppedPaidMonths, validAmount } from '../finance';
+import { num, peso, savingsTotals, goalSaved, parseMonthKey, droppedPaidMonths, keptPaidTotal, validAmount } from '../finance';
 import { Sprite, Bar, MoneyInput, PaidToggle, Sheet, Field, MonthYearSelect, IconButton, useToast } from '../components/ui';
 import { IconPlus, IconPencil, IconTrash, IconDown } from '../icons';
 import spPudding from '../assets/pixel/pudding.png';
 import spBunny from '../assets/pixel/bunny.png';
 
 const today = new Date();
-const blank = () => ({ id: null, name: '', amount: '', sm: today.getMonth(), sy: today.getFullYear(), em: Math.min(11, today.getMonth() + 4), ey: today.getFullYear() });
+const blank = () => ({ id: null, name: '', amount: '', cutoff: '15th', sm: today.getMonth(), sy: today.getFullYear(), em: Math.min(11, today.getMonth() + 4), ey: today.getFullYear() });
 
 export default function Savings({ ask }) {
   const d = useFinance();
@@ -21,7 +21,7 @@ export default function Savings({ ask }) {
 
   const openEdit = (g) => {
     const a = parseMonthKey(g.monthsList[0]?.monthKey), b = parseMonthKey(g.monthsList[g.monthsList.length - 1]?.monthKey);
-    setErr(''); setForm({ id: g.id, name: g.name, amount: String(g.goalAmount ?? ''), sm: a.mi, sy: a.y, em: b.mi, ey: b.y });
+    setErr(''); setForm({ id: g.id, name: g.name, amount: String(g.goalAmount ?? ''), cutoff: g.cutoff === '30th' ? '30th' : '15th', sm: a.mi, sy: a.y, em: b.mi, ey: b.y });
   };
   const save = () => {
     if (busy.current) return;
@@ -35,6 +35,8 @@ export default function Savings({ ask }) {
       return;
     }
     const goal = d.savings.find((g) => g.id === form.id);
+    const kept = goal ? keptPaidTotal(goal, form.sm, form.sy, form.em, form.ey) : 0;
+    if (num(form.amount) < kept) { setErr(`The goal can't be less than the ${peso(kept)} already marked Paid.`); return; }
     const dropped = goal ? droppedPaidMonths(goal, form.sm, form.sy, form.em, form.ey) : 0;
     const apply = () => { if (d.editGoal(form.id, form)) toast('Savings Goal Updated'); setForm(null); };
     if (dropped > 0) ask(`${dropped} month(s) already marked Paid fall outside the new dates and will be removed from this goal. Continue?`, apply, 'Continue');
@@ -118,6 +120,12 @@ export default function Savings({ ask }) {
           <>
             <Field label="Goal name"><input className="text-input" type="text" enterKeyHint="next" autoCapitalize="sentences" autoComplete="off" placeholder="e.g. New laptop" value={form.name} onChange={(e) => { set({ name: e.target.value }); setErr(''); }} /></Field>
             <Field label="Goal amount"><MoneyInput value={form.amount} onChange={(v) => { set({ amount: v }); setErr(''); }} label="Goal amount" placeholder="e.g. 45000" /></Field>
+            <div className="form-field">
+              <span>Usually paid from</span>
+              <div className="segment sm" role="group" aria-label="Usually paid from">
+                {[['15th', 'The 15th pay'], ['30th', 'The 30th pay']].map(([id, text]) => <button key={id} type="button" className={`seg ${form.cutoff === id ? 'on' : ''}`} aria-pressed={form.cutoff === id} onClick={() => set({ cutoff: id })}>{text}</button>)}
+              </div>
+            </div>
             <MonthYearSelect label="Start" month={form.sm} year={form.sy} onMonth={(v) => set({ sm: v })} onYear={(v) => set({ sy: v })} />
             <MonthYearSelect label="End" month={form.em} year={form.ey} onMonth={(v) => set({ em: v })} onYear={(v) => set({ ey: v })} />
             {form.id !== null && <div className="note">Changing the amount or dates re-spreads the goal over the months not yet marked Paid. Paid months keep their amounts.</div>}

@@ -147,6 +147,8 @@ export function Sheet({ open, title, onClose, children, footer }) {
   const [phase, setPhase] = useState('rest');   // rest | drag | ease
   const sheetRef = useRef(null), bodyRef = useRef(null), innerRef = useRef(null), grabRef = useRef(null), headRef = useRef(null);
   const gesture = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => { if (open) { setFull(false); setHeight(null); setPhase('rest'); } }, [open]);
   useEffect(() => {
@@ -154,7 +156,7 @@ export function Sheet({ open, title, onClose, children, footer }) {
     const root = document.documentElement;
     root.dataset.sheets = String((parseInt(root.dataset.sheets || '0', 10) || 0) + 1);
     root.classList.add('sheet-open');
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape') closeRef.current(); };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
@@ -162,7 +164,7 @@ export function Sheet({ open, title, onClose, children, footer }) {
       root.dataset.sheets = String(n);
       if (n === 0) root.classList.remove('sheet-open');
     };
-  }, [open, onClose]);
+  }, [open]);
 
   // when the keyboard opens, keep the box you tapped in view inside the sheet
   const onFocus = (e) => {

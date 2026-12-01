@@ -1,8 +1,9 @@
 // The tracker only opens after the owner signs in (Firebase Authentication, email + password).
 // No sign-up here: create your single account in the Firebase console and turn sign-up off.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from './firebase';
+import { clearLocalData } from './cloud';
 import face from './assets/ui/kutitap-chat-face.png';
 
 export default function AuthGate({ children }) {
@@ -13,7 +14,13 @@ export default function AuthGate({ children }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const wasIn = useRef(false);
   useEffect(() => onAuthStateChanged(auth, (u) => { if (!u) setShowPw(false); setUser(u || null); }), []);
+  // signed in -> signed out: the app has closed by now, so remove the saved copy of the data from this phone
+  useEffect(() => {
+    if (user) { wasIn.current = true; return; }
+    if (user === null && wasIn.current) { wasIn.current = false; clearLocalData(); }
+  }, [user]);
 
   const submit = async (e) => {
     e.preventDefault();

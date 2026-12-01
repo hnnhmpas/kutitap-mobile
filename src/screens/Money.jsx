@@ -1,142 +1,190 @@
 import React, { useRef, useState } from 'react';
 import { useFinance } from '../store';
-import { MONTHS, monthKey, stepMonth, num, peso, cutoffSummary, cutoffDay, validAmount, incomeOf, expCutoff } from '../finance';
-import { Sprite, MonthStepper, MonthSheet, MoneyInput, PaidToggle, IconButton, Sheet, Field, useToast } from '../components/ui';
-import { IconPlus, IconTrash, IconRight } from '../icons';
-import spBunny from '../assets/pixel/bunny.png';
+import { MONTHS, monthKey, stepMonth, num, peso, money, cutoffSummary, loanItems, cutoffDay, validAmount, incomeOf, expCutoff, goalCutoff } from '../finance';
+import { loanLabel } from '../config';
+import { MonthStepper, MonthSheet, MoneyInput, IconButton, Sheet, Field, useToast } from '../components/ui';
+import { IconPlus, IconTrash, IconRight, IconCheck, IconX } from '../icons';
+
+const CUTOFFS = ['15th', '30th'];
+
+// one line of a cutoff: tick box · name · amount. Tapping the tick marks it paid, tapping the rest opens it.
+function Item({ paid, name, sub, amount, onCheck, checkLabel, onOpen, chevron }) {
+  return (
+    <div className={`item ${paid ? 'paid' : ''}`}>
+      {onCheck
+        ? <button type="button" className={`check-btn ${paid ? 'on' : ''}`} onClick={onCheck} aria-pressed={paid} aria-label={checkLabel} data-fx={paid ? 'unpaid' : 'paid'}><IconCheck size={20} /></button>
+        : <span className={`check-btn static ${paid ? 'on' : ''}`} aria-hidden="true"><IconCheck size={20} /></span>}
+      <button type="button" className="item-main" onClick={onOpen}>
+        <span className="item-text"><span className="item-name">{name}</span>{sub && <span className="item-sub">{sub}</span>}</span>
+        <span className="item-amt">{amount}</span>
+        {chevron && <IconRight size={16} />}
+      </button>
+    </div>
+  );
+}
 
 export default function Money({ period, setPeriod, ask, go }) {
   const d = useFinance();
   const toast = useToast();
   const [pick, setPick] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const [addingCo, setAddingCo] = useState(null); // which cutoff panel has its quick-add line open
   const [newCat, setNewCat] = useState('');
   const [newAmt, setNewAmt] = useState('');
-  const [newCo, setNewCo] = useState('15th');
   const [err, setErr] = useState('');
+  const catRef = useRef(null);
+  const [edit, setEdit] = useState(null); // { kind: 'expense', id } | { kind: 'saving', id }
   const busy = useRef(false); // a quick double tap on Save must not add the same expense twice
 
   const mk = monthKey(period.mi, period.y);
   const month = MONTHS[period.mi];
+  const mon = month.slice(0, 3);
+  const last = cutoffDay(month, period.y);
   const income = incomeOf(d.incomes[mk]); // { c15, c30 }
   const expenses = d.expenses[mk] || [];
-
-  // loans: only what is still to pay on each cutoff (auto-synced from the Loans tab)
-  const c15 = cutoffSummary(d.loans, month, period.y, '15th');
-  const c30 = cutoffSummary(d.loans, month, period.y, '30th');
-  const last = cutoffDay(month, period.y);
-  const loansDue = c15.total + c30.total;
-  const loansHas = c15.has || c30.has;
-
-  // savings: this month's amount of every goal (auto-synced from the Savings tab)
+  const loanOf = { '15th': cutoffSummary(d.loans, month, period.y, '15th'), '30th': cutoffSummary(d.loans, month, period.y, '30th') };
+  // savings: this month's amount of every goal, each paid from the 15th or the 30th (a goal's usual payday is set in the Savings tab)
   const savingsItems = d.savings.map((g) => ({ g, m: g.monthsList.find((m) => m.monthKey === mk) })).filter((x) => x.m);
-  const savingsTotal = savingsItems.reduce((s, x) => s + num(x.m.amount), 0);
-  const savingsPaid = savingsItems.filter((x) => x.m.paid).length;
 
-  const exTotal = expenses.reduce((s, e) => s + num(e.amount), 0);
-  const exPaid = expenses.filter((e) => e.paid).length;
-  const exPct = expenses.length ? Math.round((exPaid / expenses.length) * 100) : 0;
+  // everything is worked out per cutoff: what you earn on that payday, what is taken from it, what is left. "Paid" never changes these numbers.
+  const cuts = CUTOFFS.map((id) => {
+    const list = expenses.filter((e) => expCutoff(e) === id);
+    const sv = savingsItems.filter((x) => goalCutoff(x.g, x.m) === id);
+    const loans = loanOf[id];
+    const loanList = loanItems(d.loans, month, period.y, id);
+    const exSum = list.reduce((s, e) => s + num(e.amount), 0);
+    const svSum = sv.reduce((s, x) => s + num(x.m.amount), 0);
+    const total = money(exSum + loans.total + svSum);
+    const inc = num(id === '15th' ? income.c15 : income.c30);
+    const items = list.length + sv.length + loanList.length;
+    const paidN = list.filter((e) => e.paid).length + sv.filter((x) => x.m.paid).length + loanList.filter((l) => l.paid).length;
+    return { id, short: id === '15th' ? `${mon} 15` : `${mon} ${last}`, label: id === '15th' ? `${mon} 15th` : `${mon} ${last}th`, list, sv, loans, loanList, total, left: money(inc - total), items, paidN };
+  });
 
-  // each payday pays for its own expenses and loan cutoff; savings is a monthly amount, so it comes off the month's remaining
-  const exOf = (co) => expenses.filter((e) => expCutoff(e) === co);
-  const sumOf = (list) => list.reduce((s, e) => s + num(e.amount), 0);
-  const ex15 = sumOf(exOf('15th')), ex30 = sumOf(exOf('30th'));
-  const left15 = num(income.c15) - ex15 - c15.total;
-  const left30 = num(income.c30) - ex30 - c30.total;
-  const due = exTotal + loansDue + savingsTotal;
-  const remaining = left15 + left30 - savingsTotal;
-  const groups = [{ id: '15th', label: `${month.slice(0, 3)} 15`, list: exOf('15th'), sum: ex15 }, { id: '30th', label: `${month.slice(0, 3)} ${last}`, list: exOf('30th'), sum: ex30 }];
-
-  const openAdd = () => { setNewCat(''); setNewAmt(''); setNewCo('15th'); setErr(''); setAdding(true); };
+  // quick add, right inside the cutoff panel: the payday is the panel you are in, so there is nothing else to choose
+  const openAdd = (co) => { setNewCat(''); setNewAmt(''); setErr(''); setAddingCo(co); };
   const saveExpense = () => {
     if (busy.current) return;
     if (!validAmount(newAmt)) { setErr('Please enter an amount above 0.'); return; }
     busy.current = true;
-    if (d.addExpense(mk, newCat || 'Expense', newAmt, newCo)) toast('Expense Added');
-    setAdding(false);
+    d.addExpense(mk, newCat || 'Expense', newAmt, addingCo); // the new line appearing in the list is the confirmation (a toast would cover the form)
+    setNewCat(''); setNewAmt(''); setErr(''); // stays open so several can be added in a row
+    if (catRef.current) catRef.current.focus();
     setTimeout(() => { busy.current = false; }, 400);
   };
+
+  const editEx = edit && edit.kind === 'expense' ? expenses.find((e) => e.id === edit.id) : null;
+  const editSv = edit && edit.kind === 'saving' ? savingsItems.find((x) => x.g.id === edit.id) : null;
+
+  const PaidFrom = ({ value, onPick, label }) => (
+    <Field label="Paid from">
+      <div className="segment sm" role="group" aria-label={label}>
+        {cuts.map((o) => <button key={o.id} type="button" className={`seg ${value === o.id ? 'on' : ''}`} aria-pressed={value === o.id} onClick={() => onPick(o.id)}>{o.short}</button>)}
+      </div>
+    </Field>
+  );
 
   return (
     <div className="screen">
       <section className="panel butter">
         <MonthStepper value={period} onStep={(n) => setPeriod(stepMonth(period, n))} onOpen={() => setPick(true)} />
+
+        <div className="sec-label">Income</div>
         <div className="grid2">
-          <Field label={`Income · ${month.slice(0, 3)} 15`}><MoneyInput value={income.c15} onChange={(v) => d.setIncome(mk, '15th', v)} label={`Income on the 15th of ${month} ${period.y}`} placeholder="15th pay" /></Field>
-          <Field label={`Income · ${month.slice(0, 3)} ${last}`}><MoneyInput value={income.c30} onChange={(v) => d.setIncome(mk, '30th', v)} label={`Income on the ${last}th of ${month} ${period.y}`} placeholder="30th pay" /></Field>
+          {cuts.map((c) => (
+            <Field key={c.id} label={`${c.label} cutoff`}>
+              <MoneyInput value={c.id === '15th' ? income.c15 : income.c30} onChange={(v) => d.setIncome(mk, c.id, v)} label={`Income on the ${c.id === '15th' ? '15th' : `${last}th`} of ${month} ${period.y}`} placeholder={`${c.id} pay`} />
+            </Field>
+          ))}
         </div>
+
+        <div className="sec-label">Total expense</div>
+        <div className="note">Expenses + loans + savings, paid or not.</div>
         <div className="grid2">
-          <div className="tile"><div className="tile-label">Monthly due</div><div className="tile-val pink">{peso(due)}</div><div className="tile-sub">Expenses + loans + savings</div></div>
-          <div className="tile"><div className="tile-label">Remaining</div><div className={`tile-val ${remaining >= 0 ? 'green' : 'pink'}`}>{peso(remaining)}</div><div className="tile-sub">Income minus due</div></div>
+          {cuts.map((c) => (
+            <div className="tile" key={c.id}><div className="tile-label">{c.label} cutoff</div><div className="tile-val pink">{peso(c.total)}</div></div>
+          ))}
         </div>
+
+        <div className="sec-label">Remaining balance</div>
         <div className="grid2">
-          <div className="tile"><div className="tile-label">{month.slice(0, 3)} 15 left</div><div className={`tile-val ${left15 >= 0 ? 'green' : 'pink'}`}>{peso(left15)}</div><div className="tile-sub">After expenses + loans</div></div>
-          <div className="tile"><div className="tile-label">{month.slice(0, 3)} {last} left</div><div className={`tile-val ${left30 >= 0 ? 'green' : 'pink'}`}>{peso(left30)}</div><div className="tile-sub">After expenses + loans</div></div>
+          {cuts.map((c) => (
+            <div className="tile" key={c.id}><div className="tile-label">{c.label} cutoff</div><div className={`tile-val ${c.left >= 0 ? 'green' : 'pink'}`}>{peso(c.left)}</div></div>
+          ))}
         </div>
       </section>
 
-      <button type="button" className="btn btn-pink btn-block" onClick={openAdd}><IconPlus size={16} /> Add expense</button>
+      {cuts.map((c) => (
+        <section className="panel" key={c.id} aria-label={`${c.label} cutoff`}>
+          <div className="panel-title kutitap-title">
+            <span>{c.label} cutoff</span>
+            <span>{peso(c.total)}</span>
+          </div>
 
-      <div className="sec-label">Expenses <span className="tag">{expenses.length ? `${exPaid}/${expenses.length} paid` : 'none yet'}</span></div>
-      {expenses.length === 0 ? (
-        <div className="panel empty"><Sprite src={spBunny} className="spr-empty" />No expenses added yet.<br />Tap “Add expense” to log one!</div>
-      ) : (
-        groups.map((g) => (
-          <div key={g.id} className="ex-group">
-            <div className="group-head"><span>{g.label} expenses</span><span>{peso(g.sum)}</span></div>
-            {g.list.length === 0 ? <div className="note">Nothing for the {g.id} yet</div> : (
-              <div className="list">
-                {g.list.map((e) => (
-                  <div key={e.id} className={`row ${e.paid ? 'paid' : ''}`}>
-                    <div className="row-line">
-                      <input className="text-input" style={{ flex: 1, minWidth: 0 }} type="text" placeholder="Category" aria-label="Expense category" value={e.category} onChange={(ev) => d.changeExpense(mk, e.id, 'category', ev.target.value)} />
-                      <IconButton label="Delete expense" tone="danger" onClick={() => ask('Delete this expense?', () => { d.deleteExpense(mk, e.id); toast('Expense Deleted'); })}><IconTrash size={18} /></IconButton>
-                    </div>
-                    <div className="row-line">
-                      <MoneyInput value={e.amount} onChange={(v) => d.changeExpense(mk, e.id, 'amount', v)} label="Expense amount" />
-                      <PaidToggle paid={!!e.paid} onToggle={() => d.toggleExpensePaid(mk, e.id)} />
-                    </div>
-                    <div className="segment sm" role="group" aria-label="Paid on">
-                      {groups.map((o) => <button key={o.id} type="button" className={`seg ${expCutoff(e) === o.id ? 'on' : ''}`} aria-pressed={expCutoff(e) === o.id} onClick={() => d.changeExpense(mk, e.id, 'cutoff', o.id)}>{o.label}</button>)}
-                    </div>
-                  </div>
+          {c.items === 0 ? <div className="note">Nothing here yet.</div> : (
+            <>
+              <div className="note">{c.paidN} of {c.items} paid</div>
+              <div className="item-list">
+                {c.list.length > 0 && <div className="mini-label">Expenses</div>}
+                {c.list.map((e) => (
+                  <Item key={e.id} paid={!!e.paid} name={e.category || 'Expense'} amount={peso(e.amount)}
+                    onCheck={() => d.toggleExpensePaid(mk, e.id)} checkLabel={`${e.category || 'Expense'} ${e.paid ? 'paid' : 'not paid'}`}
+                    onOpen={() => setEdit({ kind: 'expense', id: e.id })} />
+                ))}
+                {c.loanList.length > 0 && <div className="mini-label">Loans</div>}
+                {c.loanList.map((l) => (
+                  <Item key={`${l.cat}-${l.col}`} paid={l.paid} name={loanLabel(l.cat)} sub={l.col} amount={peso(l.amount)}
+                    onCheck={() => d.toggleLoanPaid(l.cat, l.rk, l.col)} checkLabel={`${loanLabel(l.cat)} ${l.col} ${l.paid ? 'paid' : 'not paid'}`}
+                    onOpen={() => go('loans')} chevron />
+                ))}
+                {c.sv.length > 0 && <div className="mini-label">Savings</div>}
+                {c.sv.map(({ g, m }) => (
+                  <Item key={g.id} paid={!!m.paid} name={g.name} amount={peso(m.amount)}
+                    onCheck={() => d.toggleGoalPaid(g.id, mk)} checkLabel={`${g.name} savings ${m.paid ? 'paid' : 'not paid'}`}
+                    onOpen={() => setEdit({ kind: 'saving', id: g.id })} />
                 ))}
               </div>
-            )}
-          </div>
-        ))
-      )}
+            </>
+          )}
 
-      <div className="sec-label">Loan cutoffs <span className="tag">Auto-synced</span></div>
-      {loansHas ? (
-        <button type="button" className="row row-link" onClick={() => go('loans')}>
-          <div className="row-top"><span className="row-name">{month.slice(0, 3)} 15th cutoff</span><span className="row-amt">{c15.has ? peso(c15.total) : '–'}</span></div>
-          <div className="row-top"><span className="row-name">{month.slice(0, 3)} {last}th cutoff</span><span className="row-amt">{c30.has ? peso(c30.total) : '–'}</span></div>
-          <div className="row-top"><span className="note">Still to pay · tap to open Loans</span><IconRight size={16} /></div>
-        </button>
-      ) : <div className="note">No loans due this month</div>}
-
-      <div className="sec-label">Savings total <span className="tag">Auto-synced</span></div>
-      {savingsItems.length === 0 ? <div className="note">No savings goals due this month</div> : (
-        <button type="button" className="row row-link" onClick={() => go('savings')}>
-          <div className="row-top"><span className="row-name">Savings ({month})</span><span className="row-amt">{peso(savingsTotal)}</span></div>
-          <div className="row-top"><span className="note">{savingsPaid}/{savingsItems.length} goal{savingsItems.length === 1 ? '' : 's'} paid · tap to open Savings</span><IconRight size={16} /></div>
-        </button>
-      )}
-
-      <div className="total-bar"><span>EXPENSES</span><span>{peso(exTotal)}</span><span className="pct">{exPct}%</span></div>
+          {addingCo === c.id ? (
+            <div className="inline-add">
+              <input ref={catRef} className="text-input" type="text" autoFocus placeholder="e.g. Groceries" aria-label="New expense category" maxLength={40} value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+              <div className="row-line">
+                <MoneyInput value={newAmt} onChange={(v) => { setNewAmt(v); setErr(''); }} label="New expense amount" placeholder="0" onEnter={saveExpense} />
+                <button type="button" className="btn btn-pink add-go" onClick={saveExpense}>Add</button>
+                <IconButton label="Close" onClick={() => setAddingCo(null)}><IconX size={18} /></IconButton>
+              </div>
+              {err && <div className="form-err" role="alert">{err}</div>}
+            </div>
+          ) : (
+            <button type="button" className="btn btn-soft btn-block add-line" onClick={() => openAdd(c.id)}><IconPlus size={16} /> Add expense</button>
+          )}
+        </section>
+      ))}
 
       <MonthSheet open={pick} value={period} onPick={setPeriod} onClose={() => setPick(false)} />
-      <Sheet open={adding} title="Add expense" onClose={() => setAdding(false)}
-        footer={<button type="button" className="btn btn-pink btn-block" onClick={saveExpense}>Save expense</button>}>
-        <Field label="Category"><input className="text-input" type="text" autoFocus placeholder="e.g. Groceries" value={newCat} onChange={(e) => setNewCat(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveExpense()} /></Field>
-        <Field label="Amount"><MoneyInput value={newAmt} onChange={(v) => { setNewAmt(v); setErr(''); }} label="Amount" placeholder="0" /></Field>
-        <Field label="Paid from">
-          <div className="segment" role="group" aria-label="Paid from">
-            {groups.map((o) => <button key={o.id} type="button" className={`seg ${newCo === o.id ? 'on' : ''}`} aria-pressed={newCo === o.id} onClick={() => setNewCo(o.id)}>{o.label}<small>{o.id === '15th' ? 'mid-month pay' : 'end-month pay'}</small></button>)}
-          </div>
-        </Field>
-        {err && <div className="form-err" role="alert">{err}</div>}
+
+      <Sheet open={!!editEx} title="Edit expense" onClose={() => setEdit(null)}
+        footer={<button type="button" className="btn btn-pink btn-block" onClick={() => setEdit(null)}>Done</button>}>
+        {editEx && (
+          <>
+            <Field label="Category"><input className="text-input" type="text" placeholder="Category" aria-label="Expense category" value={editEx.category} onChange={(ev) => d.changeExpense(mk, editEx.id, 'category', ev.target.value)} /></Field>
+            <Field label="Amount"><MoneyInput value={editEx.amount} onChange={(v) => d.changeExpense(mk, editEx.id, 'amount', v)} label="Expense amount" /></Field>
+            <PaidFrom value={expCutoff(editEx)} onPick={(id) => d.changeExpense(mk, editEx.id, 'cutoff', id)} label="Expense paid from" />
+            <button type="button" className="btn btn-soft btn-block pink" onClick={() => { const id = editEx.id; setEdit(null); ask('Delete this expense?', () => { d.deleteExpense(mk, id); toast('Expense Deleted'); }); }}><IconTrash size={16} /> Delete expense</button>
+          </>
+        )}
+      </Sheet>
+
+      <Sheet open={!!editSv} title={editSv ? editSv.g.name : 'Savings'} onClose={() => setEdit(null)}
+        footer={<button type="button" className="btn btn-pink btn-block" onClick={() => setEdit(null)}>Done</button>}>
+        {editSv && (
+          <>
+            <div className="tile"><div className="tile-label">{month} contribution</div><div className="tile-val">{peso(editSv.m.amount)}</div><div className="tile-sub">Amounts are set in the Savings tab</div></div>
+            <PaidFrom value={goalCutoff(editSv.g, editSv.m)} onPick={(id) => d.setGoalMonthCutoff(editSv.g.id, mk, id)} label={`${editSv.g.name} paid from`} />
+            <button type="button" className="btn btn-soft btn-block" onClick={() => { setEdit(null); go('savings'); }}>Open Savings</button>
+          </>
+        )}
       </Sheet>
     </div>
   );

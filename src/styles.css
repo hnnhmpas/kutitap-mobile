@@ -22,7 +22,7 @@ button:disabled { cursor: default; }
 h1, h2, h3, p { margin: 0; }
 .kutitap-title { font-weight: 700; text-shadow: 2px 2px 0 var(--px-sun); letter-spacing: .5px; }
 .px-sprite { image-rendering: pixelated; display: block; user-select: none; pointer-events: none; flex-shrink: 0; height: auto; }
-.spr-nav { width: 32px; } .spr-card { width: 40px; } .spr-row { width: 34px; } .spr-title { width: 28px; } .spr-empty { width: 72px; margin: 0 auto 8px; animation: px-bob 1.2s steps(2) infinite; }
+.spr-nav { width: 32px; height: 32px; object-fit: contain; } .spr-card { width: 40px; } .spr-row { width: 34px; } .spr-title { width: 28px; } .spr-empty { width: 72px; margin: 0 auto 8px; animation: px-bob 1.2s steps(2) infinite; }
 
 /* ---------- shell ---------- */
 .app { position: fixed; left: 0; right: 0; top: var(--vv-t, 0px); bottom: var(--kb, 0px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -222,15 +222,36 @@ select { -webkit-appearance: none; appearance: none; border-radius: 0; height: 4
 /* tapping a summary row (Loan cutoffs / Savings total) */
 .row-link { width: 100%; text-align: left; font-size: inherit; } .row-link:active { transform: translateY(2px); }
 
-/* toasts: little "saved" messages under the top bar */
-.toasts { position: fixed; left: 0; right: 0; top: calc(var(--vv-t, 0px) + var(--sat) + 74px); z-index: 3000; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 16px; pointer-events: none; }
+/* toasts: little "saved" messages just above the tab bar (they used to cover the month title at the top) */
+.toasts { position: fixed; left: 0; right: 0; bottom: calc(var(--kb, 0px) + var(--sab) + 92px); z-index: 3000; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 16px; pointer-events: none; }
 .toast { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 10px 16px; font-size: 14px; font-weight: 800; background: var(--px-mint); color: var(--px-green-d);
   box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 3px 0 var(--ink), 4px 7px 0 var(--px-shade); animation: px-toast 2.2s steps(8) forwards; }
 .toast.warn { background: var(--px-butter); color: var(--px-accent); }
-@keyframes px-toast { 0% { transform: translateY(-14px); opacity: 0; } 10% { transform: none; opacity: 1; } 85% { transform: none; opacity: 1; } 100% { transform: translateY(-8px); opacity: 0; } }
+@keyframes px-toast { 0% { transform: translateY(14px); opacity: 0; } 10% { transform: none; opacity: 1; } 85% { transform: none; opacity: 1; } 100% { transform: translateY(8px); opacity: 0; } }
 
 /* expenses grouped by payday */
 .ex-group { display: flex; flex-direction: column; gap: 10px; }
 .group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px; font-size: 13px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; color: var(--ink); }
 .group-head span:last-child { color: var(--px-accent); }
 .segment.sm { gap: 8px; } .segment.sm .seg { min-height: 36px; font-size: 13px; }
+.nowrap { white-space: nowrap; }
+.tag.green, .tag.pink { background: #fff; }
+/* Money tab: one calm line per item (tick · name · amount), grouped under tiny labels */
+.inline-add { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.inline-add .row-line { gap: 10px; }
+.add-go { flex-shrink: 0; min-width: 76px; }
+.add-line { margin-top: 6px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+.item .check-btn { width: 34px; height: 34px; }
+.item-list { display: flex; flex-direction: column; }
+.mini-label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--px-muted); margin: 8px 0 2px; }
+.item { display: flex; align-items: center; gap: 14px; padding: 6px 4px; }
+.item + .item { border-top: 2px dashed rgba(74, 29, 54, .16); }
+.item-main { flex: 1; min-width: 0; min-height: 48px; background: none; border: 0; padding: 0; display: flex; align-items: center; gap: 10px; text-align: left; font: inherit; color: var(--ink); }
+.item-main:active { transform: translateY(1px); }
+.item-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.item-name { font-size: 15px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item-sub { font-size: 11px; color: var(--px-muted); }
+.item-amt { font-size: 16px; font-weight: 800; flex-shrink: 0; }
+.item.paid .item-name { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--px-muted); }
+.item.paid .item-amt { color: var(--px-green-d); }
+.check-btn.static { pointer-events: none; opacity: .6; }
