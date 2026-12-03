@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { doc, setDoc, onSnapshot } from 'firebase/firestore';
 import { db } from './firebase';
+import { cleanData } from './sanitize';
 
 const LS = 'kmob_';
 const UNSENT = 'kmob_unsent';
@@ -23,7 +24,7 @@ const readLocal = (defaults) => {
   Object.keys(defaults).forEach((k) => {
     try {
       const raw = window.localStorage.getItem(LS + k);
-      out[k] = raw ? JSON.parse(raw) : defaults[k];
+      out[k] = raw ? cleanData(k, JSON.parse(raw)) : defaults[k];
     } catch (e) { out[k] = defaults[k]; }
   });
   return out;
@@ -80,7 +81,7 @@ export function useCloudStore(defaults, onFail) {
         if (PERMANENT.has(e && e.code)) {
           // Firestore will never accept this: undo it instead of leaving an amount that exists on this phone only
           console.warn('Firestore rejected the change, undoing it', e);
-          const back = key in confirmedRef.current ? confirmedRef.current[key] : defaultsRef.current[key];
+          const back = key in confirmedRef.current ? cleanData(key, confirmedRef.current[key]) : defaultsRef.current[key];
           dataRef.current = { ...dataRef.current, [key]: back };
           setData(dataRef.current); writeLocal(key, back);
           unsentRef.current.delete(key); saveUnsent(unsentRef.current);
@@ -109,7 +110,7 @@ export function useCloudStore(defaults, onFail) {
       const next = { ...dataRef.current };
       keys.forEach((k) => {
         if (fromServer && remote[k] !== undefined) confirmedRef.current[k] = remote[k];
-        if (remote[k] !== undefined && !unsentRef.current.has(k)) { next[k] = remote[k]; writeLocal(k, remote[k]); }
+        if (remote[k] !== undefined && !unsentRef.current.has(k)) { next[k] = cleanData(k, remote[k]); writeLocal(k, next[k]); }
       });
       dataRef.current = next;
       setData(next);

@@ -68,17 +68,40 @@ export const rowAmounts = (cat, key) => {
 // unpaid = what is still to pay, paid = true when everything on it is paid
 export const cutoffSummary = (loans, month, year, cutoff) => {
   let total = 0, unpaid = 0, allPaid = true, has = false;
-  LOAN_CATEGORIES.forEach((c) => {
+  loanCats(loans).forEach((c) => {
     if (!loans[c]) return;
     const r = rowAmounts(loans[c], rowKey(year, month, cutoff));
     if (r.total > 0) { has = true; total += r.total; unpaid += r.unpaid; if (!r.allPaid) allPaid = false; }
   });
   return { total, unpaid, paid: has ? allPaid : false, has };
 };
+// the loan sub tabs: the built-in ones (in their usual order), then any the user added (oldest first)
+export const loanCats = (loans) => {
+  const own = Object.keys(loans || {}).filter((k) => !LOAN_CATEGORIES.includes(k) && loans[k] && typeof loans[k] === 'object');
+  own.sort((a, b) => (num(loans[a].added) - num(loans[b].added)) || a.localeCompare(b));
+  return [...LOAN_CATEGORIES.filter((c) => loans && loans[c]), ...own];
+};
+// only the sub tabs the user added can be renamed or deleted; the built-in ones are fixed
+export const isCustomLoanCat = (c) => !LOAN_CATEGORIES.includes(c);
+// everything recorded in one sub tab, every month of every year (what is lost if it is deleted)
+export const loanCatRecorded = (cat) => {
+  let sum = 0;
+  Object.values((cat && cat.cells) || {}).forEach((row) => (cat.columns || []).forEach((col) => { sum += num(row[col]); }));
+  return money(sum);
+};
+// archived sub tabs / items are hidden from everyday use but every amount in them stays in the history and in all totals
+export const isLoanCatArchived = (loans, c) => !!(loans && loans[c] && loans[c].archived);
+export const isLoanColArchived = (cat, col) => !!(cat && (cat.archivedCols || []).includes(col));
+// everything ever recorded for one item of a sub tab (an item with nothing recorded can simply be deleted, one with history is archived)
+export const loanColRecorded = (cat, col) => {
+  let sum = 0;
+  Object.values((cat && cat.cells) || {}).forEach((row) => { sum += num(row[col]); });
+  return money(sum);
+};
 // every loan amount due on one cutoff, one entry per item (e.g. SPayLater · Arrears), with its paid state. Ticking one paid here, in Money or in Loans is the same switch.
 export const loanItems = (loans, month, year, cutoff) => {
   const key = rowKey(year, month, cutoff), out = [];
-  LOAN_CATEGORIES.forEach((cat) => {
+  loanCats(loans).forEach((cat) => {
     const c = loans[cat];
     if (!c) return;
     (c.columns || []).forEach((col) => {
@@ -90,7 +113,7 @@ export const loanItems = (loans, month, year, cutoff) => {
 };
 export const yearLoanTotals = (loans, year) => {
   let cost = 0, paid = 0, unpaid = 0;
-  MONTHS.forEach((m) => ['15th', '30th'].forEach((c) => LOAN_CATEGORIES.forEach((cat) => {
+  MONTHS.forEach((m) => ['15th', '30th'].forEach((c) => loanCats(loans).forEach((cat) => {
     if (!loans[cat]) return;
     const r = rowAmounts(loans[cat], rowKey(year, m, c));
     if (r.total > 0) { cost += r.total; paid += r.paid; unpaid += r.unpaid; }
@@ -118,7 +141,7 @@ export const annualDuesByCutoff = (d, year) => {
   MONTHS.forEach((m) => {
     const k = `${m}-${year}`;
     (d.expenses[k] || []).forEach((e) => { sum[expCutoff(e)] += num(e.amount); });
-    ['15th', '30th'].forEach((c) => LOAN_CATEGORIES.forEach((cat) => {
+    ['15th', '30th'].forEach((c) => loanCats(d.loans).forEach((cat) => {
       if (d.loans[cat]) sum[c] += rowAmounts(d.loans[cat], rowKey(year, m, c)).total;
     }));
     (d.savings || []).forEach((g) => g.monthsList.forEach((ml) => { if (ml.monthKey === k) sum[goalCutoff(g, ml)] += num(ml.amount); }));

@@ -23,7 +23,7 @@ function Item({ paid, name, sub, amount, onCheck, checkLabel, onOpen, chevron })
   );
 }
 
-export default function Money({ period, setPeriod, ask, go }) {
+export default function Money({ period, setPeriod, go }) {
   const d = useFinance();
   const toast = useToast();
   const [pick, setPick] = useState(false);
@@ -32,6 +32,7 @@ export default function Money({ period, setPeriod, ask, go }) {
   const [newAmt, setNewAmt] = useState('');
   const [err, setErr] = useState('');
   const catRef = useRef(null);
+  const amtRef = useRef(null);
   const [edit, setEdit] = useState(null); // { kind: 'expense', id } | { kind: 'saving', id }
   const busy = useRef(false); // a quick double tap on Save must not add the same expense twice
 
@@ -61,12 +62,26 @@ export default function Money({ period, setPeriod, ask, go }) {
   });
 
   // quick add, right inside the cutoff panel: the payday is the panel you are in, so there is nothing else to choose
+  // recent category names (newest first, one per name whatever its capitalisation, from every month): tap one instead of retyping it
+  const recentNames = (() => {
+    const seen = new Set(), out = [];
+    Object.values(d.expenses).flat().filter((e) => e && typeof e.category === 'string').sort((a, b) => num(b.id) - num(a.id)).forEach((e) => {
+      const name = e.category.trim(), key = name.toLowerCase();
+      if (!name || key === 'expense' || seen.has(key)) return;
+      seen.add(key); out.push(name);
+    });
+    return out;
+  })();
+  const typed = newCat.trim().toLowerCase();
+  const chipNames = recentNames.filter((n) => !typed || n.toLowerCase().includes(typed)).slice(0, 8);
+
   const openAdd = (co) => { setNewCat(''); setNewAmt(''); setErr(''); setAddingCo(co); };
   const saveExpense = () => {
     if (busy.current) return;
     if (!validAmount(newAmt)) { setErr('Please enter an amount above 0.'); return; }
     busy.current = true;
-    d.addExpense(mk, newCat || 'Expense', newAmt, addingCo); // the new line appearing in the list is the confirmation (a toast would cover the form)
+    const same = recentNames.find((n) => n.toLowerCase() === newCat.trim().toLowerCase()); // typed it again in other letters: keep the one spelling so totals by name stay together
+    d.addExpense(mk, same || newCat || 'Expense', newAmt, addingCo); // the new line appearing in the list is the confirmation (a toast would cover the form)
     setNewCat(''); setNewAmt(''); setErr(''); // stays open so several can be added in a row
     if (catRef.current) catRef.current.focus();
     setTimeout(() => { busy.current = false; }, 400);
@@ -149,15 +164,22 @@ export default function Money({ period, setPeriod, ask, go }) {
           {addingCo === c.id ? (
             <div className="inline-add">
               <input ref={catRef} className="text-input" type="text" autoFocus placeholder="e.g. Groceries" aria-label="New expense category" maxLength={40} value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+              {chipNames.length > 0 && (
+                <div className="recent-chips" role="group" aria-label="Recent categories">
+                  {chipNames.map((n) => (
+                    <button key={n} type="button" className={`rchip ${n.toLowerCase() === typed ? 'on' : ''}`} onClick={() => { setNewCat(n); setErr(''); if (amtRef.current) amtRef.current.focus(); }}>{n}</button>
+                  ))}
+                </div>
+              )}
               <div className="row-line">
-                <MoneyInput value={newAmt} onChange={(v) => { setNewAmt(v); setErr(''); }} label="New expense amount" placeholder="0" onEnter={saveExpense} />
+                <MoneyInput inputRef={amtRef} value={newAmt} onChange={(v) => { setNewAmt(v); setErr(''); }} label="New expense amount" placeholder="0" onEnter={saveExpense} />
                 <button type="button" className="btn btn-pink add-go" onClick={saveExpense}>Add</button>
                 <IconButton label="Close" onClick={() => setAddingCo(null)}><IconX size={18} /></IconButton>
               </div>
               {err && <div className="form-err" role="alert">{err}</div>}
             </div>
           ) : (
-            <button type="button" className="btn btn-soft btn-block add-line" onClick={() => openAdd(c.id)}><IconPlus size={16} /> Add expense</button>
+            <button type="button" className="btn btn-soft btn-block add-expense-line" onClick={() => openAdd(c.id)}><IconPlus size={16} /> Add expense</button>
           )}
         </section>
       ))}
@@ -171,7 +193,7 @@ export default function Money({ period, setPeriod, ask, go }) {
             <Field label="Category"><input className="text-input" type="text" placeholder="Category" aria-label="Expense category" value={editEx.category} onChange={(ev) => d.changeExpense(mk, editEx.id, 'category', ev.target.value)} /></Field>
             <Field label="Amount"><MoneyInput value={editEx.amount} onChange={(v) => d.changeExpense(mk, editEx.id, 'amount', v)} label="Expense amount" /></Field>
             <PaidFrom value={expCutoff(editEx)} onPick={(id) => d.changeExpense(mk, editEx.id, 'cutoff', id)} label="Expense paid from" />
-            <button type="button" className="btn btn-soft btn-block pink" onClick={() => { const id = editEx.id; setEdit(null); ask('Delete this expense?', () => { d.deleteExpense(mk, id); toast('Expense Deleted'); }); }}><IconTrash size={16} /> Delete expense</button>
+            <button type="button" className="btn btn-soft btn-block pink" onClick={() => { const gone = editEx, at = expenses.findIndex((x) => x.id === gone.id); setEdit(null); d.deleteExpense(mk, gone.id); toast('Expense Deleted', 'ok', { undo: () => { d.restoreExpense(mk, gone, at); toast('Expense Restored'); } }); }}><IconTrash size={16} /> Delete expense</button>
           </>
         )}
       </Sheet>

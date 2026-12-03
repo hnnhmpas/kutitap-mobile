@@ -79,7 +79,7 @@ export default function Savings({ ask }) {
               </div>
               <div className="goal-actions">
                 <IconButton label={`Edit ${g.name}`} onClick={() => openEdit(g)}><IconPencil size={18} /></IconButton>
-                <IconButton label={`Delete ${g.name}`} tone="danger" onClick={() => ask('Delete this savings goal?', () => { d.deleteGoal(g.id); toast('Savings Goal Deleted'); })}><IconTrash size={18} /></IconButton>
+                <IconButton label={`Delete ${g.name}`} tone="danger" onClick={() => { const gone = g, at = d.savings.findIndex((x) => x.id === g.id); d.deleteGoal(g.id); toast('Savings Goal Deleted', 'ok', { undo: () => { d.restoreGoal(gone, at); toast('Savings Goal Restored'); } }); }}><IconTrash size={18} /></IconButton>
               </div>
             </div>
             <div className="grid3 goal-stats">

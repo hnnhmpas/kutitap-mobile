@@ -77,16 +77,24 @@ const ToastCtx = createContext(() => {});
 export const useToast = () => useContext(ToastCtx);
 export function ToastProvider({ children }) {
   const [list, setList] = useState([]);
-  const toast = useCallback((message, tone = 'ok') => {
+  // toast(message, tone, { undo }) : with `undo` the message stays 5 seconds and shows an Undo button that calls it
+  const toast = useCallback((message, tone = 'ok', opts = {}) => {
     const id = Date.now() + Math.random();
-    setList((l) => [...l.slice(-1), { id, message, tone }]);
-    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), 2200);
+    const ms = opts.undo ? 5000 : 2200;
+    setList((l) => [...l.slice(opts.undo ? -2 : -1), { id, message, tone, undo: opts.undo, ms }]);
+    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), ms);
   }, []);
+  const dismiss = (id) => setList((l) => l.filter((t) => t.id !== id));
   return (
     <ToastCtx.Provider value={toast}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
-        {list.map((t) => <div key={t.id} className={`toast ${t.tone}`}><IconCheck size={16} />{t.message}</div>)}
+        {list.map((t) => (
+          <div key={t.id} className={`toast ${t.tone} ${t.undo ? 'has-undo' : ''}`} style={t.undo ? { animationDuration: `${t.ms}ms` } : undefined}>
+            <IconCheck size={16} />{t.message}
+            {t.undo && <button type="button" className="toast-undo" onClick={() => { dismiss(t.id); t.undo(); }}>Undo</button>}
+          </div>
+        ))}
       </div>
     </ToastCtx.Provider>
   );

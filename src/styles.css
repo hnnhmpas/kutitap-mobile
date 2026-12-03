@@ -240,7 +240,7 @@ select { -webkit-appearance: none; appearance: none; border-radius: 0; height: 4
 .inline-add { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .inline-add .row-line { gap: 10px; }
 .add-go { flex-shrink: 0; min-width: 76px; }
-.add-line { margin-top: 6px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+.add-expense-line { margin-top: 6px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
 .item .check-btn { width: 34px; height: 34px; }
 .item-list { display: flex; flex-direction: column; }
 .mini-label { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--px-muted); margin: 8px 0 2px; }
@@ -255,3 +255,41 @@ select { -webkit-appearance: none; appearance: none; border-radius: 0; height: 4
 .item.paid .item-name { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--px-muted); }
 .item.paid .item-amt { color: var(--px-green-d); }
 .check-btn.static { pointer-events: none; opacity: .6; }
+/* Loans: the sub tabs as one drop-down */
+.dropdown { position: relative; z-index: 6; }
+.dropdown-btn { width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; text-align: left;
+  border: 3px solid var(--ink); box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 5px 0 var(--ink), 3px 8px 0 rgba(74, 29, 54, .35); }
+.dropdown-btn:active { transform: translateY(2px); }
+.dropdown-cap { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--px-muted); }
+.dropdown-val { flex: 1; min-width: 0; font-size: 17px; color: var(--px-accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-chev { display: grid; place-items: center; transition: transform .15s steps(3); } .dropdown-btn.open .dropdown-chev { transform: rotate(180deg); }
+.dropdown-list { scroll-padding-bottom: 56px; position: absolute; left: 0; right: 0; top: calc(100% + 10px); max-height: min(60vh, 470px); overflow-y: auto; background: var(--px-card, #fff3d6); border: 3px solid var(--ink);
+  box-shadow: -3px 0 0 var(--ink), 3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 5px 0 var(--ink), 3px 10px 0 rgba(74, 29, 54, .35); }
+.dropdown-opt { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; background: none; border: 0; color: var(--ink); font: inherit; font-weight: 800; text-align: left; }
+.dropdown-opt + .dropdown-opt { border-top: 2px dashed rgba(74, 29, 54, .18); }
+.dropdown-opt:active { background: rgba(240, 88, 154, .12); }
+.dropdown-opt.on { background: var(--px-butter); color: var(--px-accent); }
+.opt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt-amt { flex-shrink: 0; font-size: 13px; color: var(--px-muted); } .dropdown-opt.on .opt-amt { color: var(--px-accent); }
+.dropdown-opt.add { position: sticky; bottom: 0; justify-content: center; gap: 8px; color: var(--px-accent); background: var(--px-butter); border-top: 3px solid var(--ink); } /* always visible, even when the list scrolls */
+.title-actions { display: flex; align-items: center; gap: 8px; }
+/* archived sub tabs / items */
+.dropdown-sep { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: none; font: inherit; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--px-muted); border: 0; border-top: 3px solid var(--ink); }
+.dropdown-sep.open .dropdown-chev { transform: rotate(180deg); }
+.dropdown-opt.archived .opt-name { color: var(--px-muted); }
+.dropdown-tag { margin-left: 8px; padding: 1px 6px; font-size: 10px; text-transform: uppercase; color: var(--px-muted); background: var(--px-butter); border: 2px solid var(--ink); vertical-align: middle; }
+.archived-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; font-size: 12px; background: var(--px-butter); color: var(--px-muted); }
+.arch-note { display: block; font-size: 10px; font-weight: 700; }
+.dropdown-backdrop { position: fixed; inset: 0; z-index: 0; }
+.dropdown-btn { position: relative; z-index: 1; }
+.fatal { min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: var(--px-grass, #a8e07a); }
+.fatal .panel { max-width: 360px; width: 100%; }
+/* Undo toast + recent category chips */
+.toast.has-undo { padding-right: 8px; } /* only the Undo button takes taps, so the message never blocks anything under it */
+.sheet-open .toasts { bottom: auto; top: calc(var(--vv-t, 0px) + var(--sat) + 70px); } /* a sheet owns the bottom of the screen: toasts move up while one is open */
+.toast-undo { pointer-events: auto; margin-left: 6px; min-height: 36px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 800; color: var(--px-accent); background: #fff; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.toast-undo:active { transform: translateY(2px); }
+.recent-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rchip { min-height: 36px; max-width: 160px; padding: 0 12px; font: inherit; font-size: 13px; font-weight: 800; color: var(--ink); background: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); }
+.rchip:active { transform: translateY(2px); }
+.rchip.on { background: var(--px-butter); color: var(--px-accent); }
