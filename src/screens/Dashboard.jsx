@@ -45,7 +45,7 @@ export default function Dashboard() {
 
   return (
     <div className="screen">
-      <section className="panel">
+      <section className="panel butter">
         <div className="hello">
           <Sprite src={spBunny} />
           <div className="hello-text">

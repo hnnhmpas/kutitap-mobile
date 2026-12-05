@@ -45,7 +45,7 @@ export default function Savings({ ask }) {
 
   return (
     <div className="screen">
-      <section className="panel">
+      <section className="panel butter">
         <div className="goal-head">
           <div>
             <h2 className="kutitap-title goal-name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Sprite src={spPudding} className="spr-title" />Honey Pot</h2>
@@ -54,7 +54,7 @@ export default function Savings({ ask }) {
         </div>
         <button type="button" className="btn btn-pink btn-block" onClick={() => { setErr(''); setForm(blank()); }}><IconPlus size={16} /> Add savings goal</button>
         <div className="grid2">
-          <div className="tile"><div className="tile-label">Total goal</div><div className="tile-val">{peso(sv.target)}</div></div>
+          <div className="tile butter"><div className="tile-label">Total goal</div><div className="tile-val">{peso(sv.target)}</div></div>
           <div className="tile mint"><div className="tile-label green">Total saved</div><div className="tile-val green">{peso(sv.saved)}</div><div className="tile-sub green">{sv.pct}%</div></div>
           <div className="tile"><div className="tile-label pink">Amount left</div><div className="tile-val pink">{peso(sv.left)}</div></div>
           <div className="tile"><div className="tile-label">Active goals</div><div className="tile-val">{sv.count}</div></div>
@@ -71,7 +71,7 @@ export default function Savings({ ask }) {
         const diff = Math.round(scheduled - target);
         const isOpen = !!open[g.id];
         return (
-          <section className="panel" key={g.id}>
+          <section className="panel butter" key={g.id}>
             <div className="goal-head">
               <div style={{ minWidth: 0 }}>
                 <h3 className="kutitap-title goal-name">{g.name}</h3>

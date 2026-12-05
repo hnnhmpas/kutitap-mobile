@@ -27,7 +27,7 @@ const burst = (x, y, n, colors) => {
   for (let i = 0; i < n; i++) {
     const p = document.createElement('div');
     const size = 4 + Math.floor(Math.random() * 3) * 2;
-    p.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${colors[i % colors.length]};box-shadow:0 0 0 2px #4a1d36;pointer-events:none;z-index:99999`;
+    p.style.cssText = `position:fixed;left:${x}px;top:${y}px;width:${size}px;height:${size}px;background:${colors[i % colors.length]};box-shadow:0 0 0 2px #14302a;pointer-events:none;z-index:99999`;
     document.body.appendChild(p);
     const a = (Math.PI * 2 * i) / n + Math.random() * 0.5, d = 24 + Math.random() * 30;
     const dx = Math.cos(a) * d, dy = Math.sin(a) * d;
@@ -42,9 +42,9 @@ export function initFx() {
     if (!el || el.disabled) return;
     const kind = el.getAttribute('data-fx');
     const x = e.clientX || window.innerWidth / 2, y = e.clientY || window.innerHeight / 2;
-    if (kind === 'paid') { tone([[660, 0.06], [880, 0.06], [1320, 0.14]]); burst(x, y, 12, ['#ffd86b', '#9be58a', '#f0589a']); }
+    if (kind === 'paid') { tone([[660, 0.06], [880, 0.06], [1320, 0.14]]); burst(x, y, 12, ['#ffd86b', '#9be58a', '#3b82d6']); }
     else if (kind === 'unpaid') { tone([[330, 0.08], [220, 0.12]]); burst(x, y, 4, ['#8a5a74', '#ffe9a8']); }
-    else { tone([[520, 0.05], [780, 0.07]]); burst(x, y, 5, ['#f0589a', '#ffd86b', '#9be58a']); }
+    else { tone([[520, 0.05], [780, 0.07]]); burst(x, y, 5, ['#3b82d6', '#ffd86b', '#9be58a']); }
   };
   document.addEventListener('click', onClick, true);
   return () => document.removeEventListener('click', onClick, true);

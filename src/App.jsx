@@ -50,7 +50,7 @@ function Shell() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand"><Sprite src={spFlower} /><span>Kutitap</span></div>
+        <div className="brand"><span>Kutitap</span></div>
         <div className="top-actions">
           <span className={`sync-dot ${status}`} title={status === 'synced' ? 'Saved to the cloud' : 'Offline: saved on this phone, will upload when back online'} aria-label={status === 'synced' ? 'Synced' : 'Offline'}>{status === 'synced' ? <IconCloud size={22} /> : <IconCloudOff size={22} />}</span>
           <button type="button" className="me-btn" onClick={() => setMenu(true)} aria-label="Menu"><Sprite src={spBunny} className="spr-row" /></button>

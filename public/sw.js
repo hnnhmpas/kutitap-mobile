@@ -3,7 +3,7 @@
 // - app files (/assets/...) have a new name on every release, so a saved copy is always the right one
 // - fonts are saved the first time they load
 // - Firebase / Firestore / sign-in traffic is never touched
-const CACHE = 'kutitap-mobile-v1';
+const CACHE = 'kutitap-mobile-v2';
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (event) => {

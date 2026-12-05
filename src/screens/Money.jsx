@@ -151,7 +151,7 @@ export default function Money({ period, setPeriod, go }) {
                     onCheck={() => d.toggleLoanPaid(l.cat, l.rk, l.col)} checkLabel={`${loanLabel(l.cat)} ${l.col} ${l.paid ? 'paid' : 'not paid'}`}
                     onOpen={() => go('loans')} chevron />
                 ))}
-                {c.sv.length > 0 && <div className="mini-label">Savings</div>}
+                {c.sv.length > 0 && <div className="mini-label sv">Savings</div>}
                 {c.sv.map(({ g, m }) => (
                   <Item key={g.id} paid={!!m.paid} name={g.name} amount={peso(m.amount)}
                     onCheck={() => d.toggleGoalPaid(g.id, mk)} checkLabel={`${g.name} savings ${m.paid ? 'paid' : 'not paid'}`}

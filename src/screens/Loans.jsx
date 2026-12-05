@@ -150,7 +150,7 @@ export default function Loans({ period, setPeriod, scrollTop }) {
 
   return (
     <div className="screen">
-      <section className="panel">
+      <section className="panel butter">
         <MonthStepper value={period} onStep={(n) => setPeriod(stepMonth(period, n))} onOpen={() => setPick(true)} />
         <div className="grid2">
           <Summary label={`${month.slice(0, 3)} 15th cutoff`} s={c15} />

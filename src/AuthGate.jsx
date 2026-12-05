@@ -50,8 +50,8 @@ export default function AuthGate({ children }) {
               <input className="text-input" type={showPw ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
               <button type="button" className="kauth-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? 'Hide password' : 'Show password'} aria-pressed={showPw}>
                 <svg viewBox="0 0 14 9" aria-hidden="true">
-                  <path fill="#4a1d36" d="M4 0h6v1H4zM2 1h2v1H2zM10 1h2v1h-2zM1 2h1v1H1zM12 2h1v1h-1zM0 3h1v2H0zM13 3h1v2h-1zM1 5h1v1H1zM12 5h1v1h-1zM2 6h2v1H2zM10 6h2v1h-2zM4 7h6v1H4zM5 3h4v2H5z" />
-                  {showPw && <path fill="#c2306b" d="M12 0h1v1h-1zM11 1h1v1h-1zM10 2h1v1h-1zM9 3h1v1H9zM8 4h1v1H8zM7 5h1v1H7zM6 6h1v1H6zM5 7h1v1H5zM4 8h1v1H4z" />}
+                  <path fill="#14302a" d="M4 0h6v1H4zM2 1h2v1H2zM10 1h2v1h-2zM1 2h1v1H1zM12 2h1v1h-1zM0 3h1v2H0zM13 3h1v2h-1zM1 5h1v1H1zM12 5h1v1h-1zM2 6h2v1H2zM10 6h2v1h-2zM4 7h6v1H4zM5 3h4v2H5z" />
+                  {showPw && <path fill="#1f7a4a" d="M12 0h1v1h-1zM11 1h1v1h-1zM10 2h1v1h-1zM9 3h1v1H9zM8 4h1v1H8zM7 5h1v1H7zM6 6h1v1H6zM5 7h1v1H5zM4 8h1v1H4z" />}
                 </svg>
               </button>
             </div>
